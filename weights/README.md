@@ -20,4 +20,4 @@ python tools/verify_weights.py
 
 The weights include the DINOv3 feature extractor, the single-image residual estimator, the ten routing options, and their calibration values. No external model download occurs at inference. Use only trusted checkpoints. The loader enforces strict tensor matching and `weights_only=True`.
 
-[Third-party notices](../NOTICE.md) · [DINOv3 agreement](../LICENSES/DINOv3.md) · [中文说明](../README.zh-CN.md)
+· [中文说明](../README.zh-CN.md)
