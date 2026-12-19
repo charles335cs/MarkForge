@@ -1,0 +1,4 @@
+# Optional live decoding of DWTDCT and RivaGan examples.
+-r requirements.txt
+invisible-watermark==0.2.0
+onnxruntime>=1.18,<2

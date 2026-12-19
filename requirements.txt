@@ -1,0 +1,4 @@
+# Install the PyTorch build for your hardware first, if needed.
+torch>=2.6,<3
+numpy>=1.26,<3
+Pillow>=10.3,<13
