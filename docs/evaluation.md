@@ -2,6 +2,12 @@
 
 [English](../README.md) · [中文](../README.zh-CN.md) · [Visual samples](../examples/README.md)
 
+## Shared model
+
+MarkForge v2 estimates a residual from the marked source, then adapts it to the clean target using the same network for every pair. The adapter uses image features and regional attention. It applies the predicted change to the target, clips the result to the RGB range and rounds to whole pixel values.
+
+The Python model `SingleTransfer` returns `image`, `source_residual` and `target_delta`. The last field gives the change before clipping and rounding. The v1 `route` field has been removed from both the model output and `predictions.json`. Method labels are only used to evaluate the output.
+
 ## New images
 
 Run from the project root. Install the [weights](../weights/README.md) first. Input pairs may be listed in a CSV. Paths are relative to the CSV, and source basenames must be unique.
@@ -17,7 +23,7 @@ python infer.py --manifest examples/test.csv --output runs/gallery
 python evaluate.py --images runs/gallery --manifest examples/test.csv
 ```
 
-Inference reads only `source` and `target`. Each prediction uses the source filename stem and a PNG extension. The output directory also contains `predictions.json` with the predicted method, image dimensions, target PSNR and a digest of the output pixels. Run `python infer.py --help` for all options.
+Inference reads only `source` and `target`. Each prediction uses the source filename stem and a PNG extension. The output directory also contains `predictions.json` with the filename, image dimensions, target PSNR and a digest of the output pixels. Run `python infer.py --help` for all options.
 
 - `--device cpu` or `--device cuda` selects a device. The default prefers CUDA. Use `--batch-size 1` to reduce memory use. The reference run used Python 3.12, PyTorch 2.6, CUDA and a batch size of 10 for the examples. CPU, batch size and library differences can change individual pixels.
 - `--native` keeps the target resolution. Both inputs are resized to 256 × 256 for prediction. Only the estimated target delta is interpolated back to the target size before addition, clipping and rounding. Pass `--native` to evaluation too. Performance at arbitrary sizes is unverified.

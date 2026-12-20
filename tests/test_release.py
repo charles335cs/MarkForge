@@ -70,17 +70,34 @@ class TestRelease(unittest.TestCase):
                 self.assertEqual(x["method"], y["method"])
                 for key in ("bit_accuracy", "psnr_db"):
                     self.assertAlmostEqual(x[key], float(y[key]))
-        self.assertAlmostEqual(rows[-1]["bit_accuracy"], 0.95981861)
-        self.assertAlmostEqual(rows[-1]["psnr_db"], 42.85015749)
-        self.assertEqual(sum(x["bit_accuracy"] > 0.9 for x in rows[:-1]), 9)
+        self.assertAlmostEqual(rows[-1]["bit_accuracy"], 0.95167644345)
+        self.assertAlmostEqual(rows[-1]["psnr_db"], 42.86821386)
+        self.assertEqual(sum(x["bit_accuracy"] > 0.9 for x in rows[:-1]), 8)
 
-    @unittest.skipUnless((ROOT / "weights/single_full.pt").is_file(), "Install model separately")
+    @unittest.skipUnless((ROOT / "weights/shared_distilled.pt").is_file(), "Install model separately")
     def test_cpu(self):
         torch.set_num_threads(3)
-        model = SingleTransfer(ROOT / "weights/single_full.pt", "cpu")
+        model = SingleTransfer(ROOT / "weights/shared_distilled.pt", "cpu")
         pair = read_pairs(EX / "test.csv")[6]
         out = model(as_batch([read_rgb(pair.source)]), as_batch([read_rgb(pair.target)]))
-        self.assertEqual(METHODS[int(out.route[0])], "Robust-Wide")
+        self.assertEqual(out._fields, ("image", "source_residual", "target_delta"))
         actual = out.image[0].permute(1, 2, 0).numpy()
         expected = read_rgb(EX / "reference" / pair.name)
         self.assertLess(np.abs(actual.astype(float) - expected).mean(), 0.5)
+
+    @unittest.skipUnless((ROOT / "weights/shared_distilled.pt").is_file(), "Install model separately")
+    def test_mixed_batch_uses_one_adapter(self):
+        torch.set_num_threads(3)
+        model = SingleTransfer(ROOT / "weights/shared_distilled.pt", "cpu")
+        pairs = read_pairs(EX / "test.csv")[:2]
+        seen = []
+        hook = model.adapter.register_forward_hook(lambda m, ins, out: seen.append(len(out)))
+        try:
+            result = model(
+                as_batch([read_rgb(p.source) for p in pairs]),
+                as_batch([read_rgb(p.target) for p in pairs]),
+            )
+        finally:
+            hook.remove()
+        self.assertEqual(seen, [2])
+        self.assertEqual(tuple(result.image.shape), (2, 3, 256, 256))

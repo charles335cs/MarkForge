@@ -6,10 +6,11 @@ from typing import NamedTuple
 import torch
 from torch import nn
 
-from .adapters import CAP, new_adapter
+from .adapters import ImageCues, SharedAdapter, regulate
 from .features import Features
-from .source import SourceHead, make_rgb, scale_rgb
+from .source import SharedSource, describe, make_rgb
 
+# These labels describe the evaluation set only.
 METHODS = (
     "MBRS",
     "SepMark",
@@ -23,14 +24,13 @@ METHODS = (
     "VINE",
 )
 BITS = (256, 128, 100, 64, 32, 30, 64, 56, 32, 100)
-DEFAULT_WEIGHTS = Path("weights/single_full.pt")
+DEFAULT_WEIGHTS = Path("weights/shared_distilled.pt")
 
 
 class Prediction(NamedTuple):
     image: torch.Tensor
     source_residual: torch.Tensor
     target_delta: torch.Tensor
-    route: torch.Tensor
 
 
 def resolve_device(device):
@@ -53,23 +53,20 @@ class SingleTransfer(nn.Module):
         if not path.is_file():
             raise FileNotFoundError(f"Missing {path}. See weights/README.md for installation.")
         device = resolve_device(device)
-        data = torch.load(path, map_location="cpu", weights_only=True)
+        state = torch.load(path, weights_only=True, map_location="cpu", mmap=True)
         if (
-            tuple(data.get("methods", ())) != METHODS
-            or "stem" not in data
-            or len(data.get("adapters", ())) != len(METHODS)
-            or len(data.get("gain", ())) != len(METHODS)
+            set(state) != {"format", "stem", "source", "cues", "adapter", "gain"}
+            or state["format"] != "mf-shared-1"
         ):
-            raise ValueError("Expected a self-contained single_full.pt with ten ordered adapters.")
+            raise ValueError("Expected the MarkForge v2 shared_distilled.pt checkpoint.")
         self.stem = Features()
-        self.stem.load_state_dict(data["stem"], strict=True)
-        self.stem.to(device=device, memory_format=torch.channels_last)
-        self.source = SourceHead().to(device=device, memory_format=torch.channels_last)
-        self.source.load_state_dict(data["source"], strict=True)
-        self.adapters = nn.ModuleList([new_adapter(k, device) for k in range(len(METHODS))])
-        for i, net in enumerate(self.adapters):
-            net.load_state_dict(data["adapters"][i], strict=True)
-        self.gain = tuple(float(v) for v in data["gain"])
+        self.source = SharedSource()
+        self.cues = ImageCues()
+        self.adapter = SharedAdapter()
+        for name in ("stem", "source", "cues", "adapter"):
+            getattr(self, name).load_state_dict(state[name], strict=True)
+        self.gain = float(state["gain"])
+        self.to(device=device, memory_format=torch.channels_last)
         self.requires_grad_(False).eval()
 
     @property
@@ -78,7 +75,7 @@ class SingleTransfer(nn.Module):
 
     @torch.inference_mode()
     def forward(self, source, target):
-        """Return rendered RGB, estimated source signal, pre-rounding target delta, and route IDs."""
+        """Return the rendered RGB image, source residual and pre-rounding target delta."""
         if (
             source.ndim != 4
             or source.shape != target.shape
@@ -87,16 +84,14 @@ class SingleTransfer(nn.Module):
             or source.dtype != torch.uint8
             or target.dtype != torch.uint8
         ):
-            raise ValueError("Expected two uint8 tensors of shape [B,3,256,256] with B > 0.")
+            raise ValueError("Expected uint8 RGB batches with identical [B,3,256,256] shapes")
         y, x = source.to(self.device), target.to(self.device)
-        residual, logits = self.source(y, *self.stem(y))
-        route = logits.argmax(1)
-        delta = torch.empty_like(residual)
-        for k in route.unique().tolist():
-            ix = torch.where(route == k)[0]
-            # Reproduce the precision used at the interface between source and target heads.
-            r = self.adapters[k](y[ix], x[ix], residual[ix].half().float())
-            delta[ix] = scale_rgb(r, self.gain[k], CAP[k])
-        if not (torch.isfinite(delta).all() and torch.isfinite(residual).all()):
-            raise FloatingPointError("Non-finite prediction. Check the checkpoint and device.")
-        return Prediction(make_rgb(x, delta).byte(), residual, delta, route)
+        ctx, r, local = self.stem(y)
+        desc = describe(ctx, r, local)
+        residual = self.source(y, desc, r, local)
+        p = residual.half().float()
+        extra = self.cues(y, x, p).half()
+        delta = regulate(self.adapter(y, x, p, desc, extra), self.gain)
+        if not torch.isfinite(delta).all() or not torch.isfinite(residual).all():
+            raise FloatingPointError("Invalid prediction")
+        return Prediction(make_rgb(x, delta).byte(), residual, delta)

@@ -8,7 +8,7 @@ The subset under `watermark_forgery/_dinov3/` retains the ViT and required layer
 
 ## Watermark readers and attention prior
 
-The RivaGan branch includes an attention component derived from the RivaGAN encoder distributed with [invisible-watermark](https://github.com/ShieldMnt/invisible-watermark). See [RivaGAN](https://github.com/DAI-Lab/RivaGAN), the [RivaGAN notice](LICENSES/RivaGAN.txt) and the [invisible-watermark notice](LICENSES/invisible-watermark.txt).
+The shared adapter uses a frozen regional attention component derived from the RivaGAN encoder distributed with [invisible-watermark](https://github.com/ShieldMnt/invisible-watermark). See [RivaGAN](https://github.com/DAI-Lab/RivaGAN), the [RivaGAN notice](LICENSES/RivaGAN.txt) and the [invisible-watermark notice](LICENSES/invisible-watermark.txt).
 
 The optional live evaluation uses the separately installed `invisible-watermark` package. The other watermark implementations and their standalone encoder and decoder checkpoints are not distributed here. Method names identify the evaluated implementations. They do not imply affiliation or endorsement.
 

@@ -8,7 +8,7 @@ import numpy as np
 import torch
 from PIL import Image
 
-from watermark_forgery import METHODS, SingleTransfer
+from watermark_forgery import SingleTransfer
 from watermark_forgery.images import (
     Pair,
     as_batch,
@@ -86,18 +86,16 @@ def main():
                 )
                 np.save(f"{stem}_target.npy", png.astype(np.int16) - x, allow_pickle=False)
             quality = psnr(x, png)
-            route = METHODS[int(out.route[i])]
             rows.append(
                 {
                     "image": pair.name,
-                    "route": route,
                     "width": png.shape[1],
                     "height": png.shape[0],
                     "psnr_db": round(quality, 6) if np.isfinite(quality) else "inf",
                     "rgb_sha256": rgb_hash(png),
                 }
             )
-            print(f"{pair.name:<26} {route:<18} {quality:6.2f} dB")
+            print(f"{pair.name:<26} {quality:6.2f} dB")
     (dest / "predictions.json").write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
     print(f"Saved {len(rows)} images to {dest}")
 

@@ -1,4 +1,4 @@
-<h1 align="center">Single-Image Watermark Forgery</h1>
+<h1 align="center">MarkForge · Single-Image Watermark Forgery</h1>
 
 <p align="center"><strong>Transferring a post-processing watermark to a different photograph</strong></p>
 
@@ -10,9 +10,9 @@
   <a href="weights/README.md">Model weights</a>
 </p>
 
-Can the watermark in one photograph be decoded from another? We extend single-image forgery beyond familiar cases such as **MBRS** and **DWTDCT** to a benchmark of **10 post-processing watermark methods**. The forged images achieve over **90% mean bit accuracy on 9 of the 10 methods**.
+Can the watermark in one photograph be decoded from another? We extend single-image forgery beyond familiar cases such as **MBRS** and **DWTDCT** to **10 post-processing watermark methods**. Mean bit accuracy on forged images exceeds **90% for 8 of the 10 methods**.
 
-The model takes a watermarked source and a clean target. It estimates the source watermark residual, adapts it to the target content and adds it to the target. It selects the method internally. Inference needs no clean copy of the source, payload, method label or decoder.
+MarkForge v2 uses **one residual predictor and one target adapter** across all ten methods. The predictor estimates the watermark signal in the source. The adapter uses both images to adjust the signal before adding it to the clean target. Inference needs only those two images. It requires no method classification, clean copy of the source, payload or decoder.
 
 ## Visual samples
 
@@ -30,17 +30,17 @@ We evaluated the same 100 source–target pairs with each of the ten methods, fo
 
 | Method | Forged image · bit accuracy ↑ | Forged image · PSNR (dB) ↑ |
 | :--- | ---: | ---: |
-| MBRS | 98.79% | 46.19 |
-| SepMark | 96.22% | 38.48 |
-| TrustMark | 86.47% | 36.11 |
-| DWTDCT | 99.41% | 45.64 |
-| WatermarkAnything | 99.12% | 45.09 |
-| CIN | 99.67% | 51.00 |
-| Robust-Wide | 97.16% | 45.44 |
-| StegaStamp | 90.21% | 32.06 |
-| RivaGan | 99.16% | 43.65 |
-| VINE | 93.62% | 44.85 |
-| **Mean** | **95.98%** | **42.85** |
+| MBRS | 98.88% | 46.19 |
+| SepMark | 96.20% | 38.50 |
+| TrustMark | 86.52% | 36.18 |
+| DWTDCT | 99.11% | 45.39 |
+| WatermarkAnything | 99.19% | 45.21 |
+| CIN | 99.67% | 50.73 |
+| Robust-Wide | 97.48% | 45.05 |
+| StegaStamp | 87.41% | 32.48 |
+| RivaGan | 93.19% | 44.35 |
+| VINE | 94.04% | 44.60 |
+| **Mean** | **95.17%** | **42.87** |
 
 For each forged image, the corresponding decoder reads the watermark. We compare its bits with the original embedded payload. PSNR measures the difference between the forged image and the clean target. Both columns average per-image results. The table covers the tested implementations and payload sizes. TrustMark had the lowest decoding accuracy and StegaStamp the lowest PSNR.
 
@@ -48,7 +48,9 @@ For each forged image, the corresponding decoder reads the watermark. We compare
 
 ## Quick start
 
-Use Python 3.10 or newer. Install a compatible PyTorch build for your device. The model runs on CPU and CUDA. Extract the [checkpoint archive](weights/README.md) into the project root so that `weights/single_full.pt` exists.
+**Python package** · For the shared model, install [markforge-ai](https://pypi.org/project/markforge-ai/) with `python -m pip install -U markforge-ai==2.0.0`. If PyPI still lists only 1.0.0, follow the source instructions below. Version 1.0.0 cannot load the v2 checkpoint.
+
+Use Python 3.10 or newer. Install a compatible PyTorch build for your device. The model runs on CPU and CUDA. Extract the [checkpoint archive](weights/README.md) into the project root so that `weights/shared_distilled.pt` exists.
 
 ```bash
 python -m pip install -r requirements.txt

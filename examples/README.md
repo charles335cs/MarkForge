@@ -2,7 +2,7 @@
 
 [English](../README.md) · [中文](../README.zh-CN.md) · [Inputs and reference bits](test.csv) · [Recorded decoder outputs](decoded.csv)
 
-Each row uses one marked source, one unrelated clean target and the model's actual PNG output. Each example has its own randomly sampled message. The [benchmark](../results/benchmark.csv) uses a separate set of images.
+Each row uses one marked source, one unrelated clean target and the shared v2 model's actual PNG output. Each example has its own randomly sampled message. The [benchmark](../results/benchmark.csv) uses a separate set of images.
 
 | Method | Watermarked source | Clean target | Forged image |
 | :--- | :---: | :---: | :---: |

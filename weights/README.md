@@ -1,23 +1,24 @@
 # Model weights
 
-Use the **watermark-forgery-weights-v1.zip** asset distributed with this repository. It contains the full inference checkpoint and third-party notices. The Git source archive omits the checkpoint. If `weights/single_full.pt` already exists, go directly to verification.
+Use the **markforge-weights-v2.zip** asset distributed with this repository. It contains the full inference checkpoint and third-party notices. The Git source archive omits the checkpoint. If `weights/shared_distilled.pt` already exists, go directly to verification.
 
-1. Download [watermark-forgery-weights-v1.zip](https://github.com/charles335cs/MarkForge/releases/download/v1.0.0/watermark-forgery-weights-v1.zip) from [GitHub Releases](https://github.com/charles335cs/MarkForge/releases).
+1. Download [markforge-weights-v2.zip](https://github.com/charles335cs/MarkForge/releases/download/v2.0.0/markforge-weights-v2.zip) from [GitHub Releases](https://github.com/charles335cs/MarkForge/releases).
 2. Place it in the project root. Extract it there, keeping the `weights/` directory in the archive.
 3. Run the following commands from the project root. Skip the first command if you already unpacked the asset.
 
 ```bash
-python -m zipfile -e watermark-forgery-weights-v1.zip .
+python -m zipfile -e markforge-weights-v2.zip .
 python tools/verify_weights.py
 ```
 
 | File | Value |
 | --- | --- |
-| Relative path | `weights/single_full.pt` |
-| Bytes | 419,431,308 |
-| Parameters | 95,402,445 |
-| SHA-256 | `8f98d9377954a50c08118d5330e31bf4ead8995b1ae5e8a15d0472da95a56fe4` |
+| Relative path | `weights/shared_distilled.pt` |
+| Bytes | 417,485,676 |
+| Parameters | 94,924,013 |
+| Archive SHA-256 | `5a88033403fb73f33a0f8de92da11aa53f47559c4dd1d7314f86682fe596090a` |
+| Checkpoint SHA-256 | `4b6d5c73d8831fbfdbe0663c8860c2c354394cf64cd7c3cf8e480993a1026e40` |
 
-The weights include the DINOv3 feature extractor, the single-image residual estimator, the ten routing options, and their calibration values. No external model download occurs at inference. Use only trusted checkpoints. The loader enforces strict tensor matching and `weights_only=True`.
+The v2 checkpoint contains the DINOv3 feature extractor, a shared residual predictor, regional attention weights and a shared target adapter. All ten methods use the same parameters. The v1 checkpoint format is incompatible with v2. No external model download occurs at inference. Use only trusted checkpoints. The loader enforces strict tensor matching and `weights_only=True`.
 
-· [中文说明](../README.zh-CN.md)
+[Quick start](../README.md#quick-start) · [中文说明](../README.zh-CN.md)
