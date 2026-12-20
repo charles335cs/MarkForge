@@ -13,7 +13,6 @@
 
 Can the watermark in one photograph be decoded from another? We extend single-image forgery beyond familiar cases such as **MBRS** and **DWTDCT** to **10 post-processing watermark methods**. Mean bit accuracy on forged images exceeds **90% for 8 of the 10 methods**.
 
-MarkForge uses **one residual predictor and one target adapter** across all ten methods. The predictor estimates the watermark signal in the source. The adapter uses both images to adjust the signal before adding it to the clean target. Inference needs only those two images. It requires no method classification, clean copy of the source, payload or decoder.
 
 ## Visual samples
 
