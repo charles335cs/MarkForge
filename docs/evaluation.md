@@ -4,9 +4,9 @@
 
 ## Shared model
 
-MarkForge v2 estimates a residual from the marked source, then adapts it to the clean target using the same network for every pair. The adapter uses image features and regional attention. It applies the predicted change to the target, clips the result to the RGB range and rounds to whole pixel values.
+MarkForge estimates a residual from the marked source, then adapts it to the clean target using the same network for every pair. The adapter uses image features and regional attention. It applies the predicted change to the target, clips the result to the RGB range and rounds to whole pixel values.
 
-The Python model `SingleTransfer` returns `image`, `source_residual` and `target_delta`. The last field gives the change before clipping and rounding. The v1 `route` field has been removed from both the model output and `predictions.json`. Method labels are only used to evaluate the output.
+The Python model `SingleTransfer` returns `image`, `source_residual` and `target_delta`. The last field gives the change before clipping and rounding. Method labels are only used to evaluate the output.
 
 ## New images
 

@@ -1,4 +1,4 @@
-<h1 align="center">MarkForge · 单图水印伪造</h1>
+<h1 align="center">单图水印伪造</h1>
 
 <p align="center"><strong>将一张图像中的后处理水印迁移到另一张图像</strong></p>
 
@@ -7,12 +7,13 @@
   <a href="#可视化样例">可视化样例</a> ·
   <a href="#实验结果">实验结果</a> ·
   <a href="#快速开始">快速开始</a> ·
-  <a href="weights/README.md">模型权重</a>
+  <a href="weights/README.md">模型权重</a> ·
+  <a href="https://pypi.org/project/markforge-ai/">PyPI</a>
 </p>
 
 只给一张带水印的照片，能否让另一张照片也解码出相同的水印？我们将单图水印伪造从 **MBRS、DWTDCT** 等基础场景扩展到 **10 种后处理水印方法**。其中 **8 种**方法的伪造图像平均比特解码准确率超过 **90%**。
 
-MarkForge v2 对所有方法使用同一个残差预测器和同一个目标图适配器。预测器从带水印的源图中估计残差，适配器根据两张图的内容调整残差，再将它叠加到干净的目标图上。推理只需要这两张图，无需先识别水印类型，也无需未加水印的源图、原始比特或解码器。
+所有水印方法共用一个残差预测器和一个目标图适配器。预测器从带水印的源图中估计残差，适配器根据两张图的内容调整残差，再将它叠加到干净的目标图上。推理只需要这两张图，无需先识别水印类型，也无需未加水印的源图、原始比特或解码器。
 
 ## 可视化样例
 
@@ -48,7 +49,7 @@ MarkForge v2 对所有方法使用同一个残差预测器和同一个目标图�
 
 ## 快速开始
 
-**Python 包** · 可通过 `python -m pip install -U markforge-ai==2.0.0` 安装新版 [markforge-ai](https://pypi.org/project/markforge-ai/)。如果 PyPI 上暂时只有 1.0.0，请按下方步骤从源码运行。1.0.0 无法加载新版共享权重。
+在 Python 项目中调用 MarkForge，可参考 [PyPI 上的 markforge-ai 安装和使用说明](https://pypi.org/project/markforge-ai/)。运行仓库中的示例可按以下步骤操作。
 
 使用 Python 3.10 或更新版本，支持 CPU 和 CUDA。安装与设备匹配的 PyTorch，将 [模型权重压缩包](weights/README.md) 解压到项目根目录，确认存在 `weights/shared_distilled.pt`。
 

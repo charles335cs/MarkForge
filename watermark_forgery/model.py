@@ -58,7 +58,7 @@ class SingleTransfer(nn.Module):
             set(state) != {"format", "stem", "source", "cues", "adapter", "gain"}
             or state["format"] != "mf-shared-1"
         ):
-            raise ValueError("Expected the MarkForge v2 shared_distilled.pt checkpoint.")
+            raise ValueError("Expected the MarkForge shared_distilled.pt checkpoint.")
         self.stem = Features()
         self.source = SharedSource()
         self.cues = ImageCues()

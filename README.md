@@ -1,4 +1,4 @@
-<h1 align="center">MarkForge · Single-Image Watermark Forgery</h1>
+<h1 align="center">Single-Image Watermark Forgery</h1>
 
 <p align="center"><strong>Transferring a post-processing watermark to a different photograph</strong></p>
 
@@ -7,12 +7,13 @@
   <a href="#visual-samples">Visual samples</a> ·
   <a href="#results">Results</a> ·
   <a href="#quick-start">Quick start</a> ·
-  <a href="weights/README.md">Model weights</a>
+  <a href="weights/README.md">Model weights</a> ·
+  <a href="https://pypi.org/project/markforge-ai/">PyPI</a>
 </p>
 
 Can the watermark in one photograph be decoded from another? We extend single-image forgery beyond familiar cases such as **MBRS** and **DWTDCT** to **10 post-processing watermark methods**. Mean bit accuracy on forged images exceeds **90% for 8 of the 10 methods**.
 
-MarkForge v2 uses **one residual predictor and one target adapter** across all ten methods. The predictor estimates the watermark signal in the source. The adapter uses both images to adjust the signal before adding it to the clean target. Inference needs only those two images. It requires no method classification, clean copy of the source, payload or decoder.
+MarkForge uses **one residual predictor and one target adapter** across all ten methods. The predictor estimates the watermark signal in the source. The adapter uses both images to adjust the signal before adding it to the clean target. Inference needs only those two images. It requires no method classification, clean copy of the source, payload or decoder.
 
 ## Visual samples
 
@@ -48,7 +49,7 @@ For each forged image, the corresponding decoder reads the watermark. We compare
 
 ## Quick start
 
-**Python package** · For the shared model, install [markforge-ai](https://pypi.org/project/markforge-ai/) with `python -m pip install -U markforge-ai==2.0.0`. If PyPI still lists only 1.0.0, follow the source instructions below. Version 1.0.0 cannot load the v2 checkpoint.
+For the Python API, see [markforge-ai on PyPI](https://pypi.org/project/markforge-ai/). To run the examples from this repository, follow the steps below.
 
 Use Python 3.10 or newer. Install a compatible PyTorch build for your device. The model runs on CPU and CUDA. Extract the [checkpoint archive](weights/README.md) into the project root so that `weights/shared_distilled.pt` exists.
 
