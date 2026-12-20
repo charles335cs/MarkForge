@@ -13,6 +13,7 @@
 
 Can the watermark in one photograph be decoded from another? We extend single-image forgery beyond familiar cases such as **MBRS** and **DWTDCT** to **10 post-processing watermark methods**. Mean bit accuracy on forged images exceeds **90% for 8 of the 10 methods**.
 
+![MarkForge network architecture](docs/architecture.png)
 
 ## Visual samples
 
