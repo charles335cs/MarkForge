@@ -1,24 +1,21 @@
-# Model weights
+# Inference weights
 
-The [model archive](https://github.com/charles335cs/MarkForge/releases/latest) contains the full inference checkpoint and third-party notices. The Git source archive omits the checkpoint. If `weights/shared_distilled.pt` already exists, go directly to verification.
+[Download markforge-weights.zip](https://github.com/charles335cs/MarkForge/releases/download/inference/markforge-weights.zip) · [Model page](https://github.com/charles335cs/MarkForge/releases/tag/inference) · [中文说明](../README.zh-CN.md#快速开始)
 
-1. Download the [model weights](https://github.com/charles335cs/MarkForge/releases/download/v2.0.0/markforge-weights-v2.zip) from GitHub Releases.
-2. Save the archive in the project root as `weights.zip`.
-3. Run the following commands from the project root. Skip the first command if you already unpacked the asset.
+Save the ZIP file in the repository root. Extract and verify it there.
 
 ```bash
-python -m zipfile -e weights.zip .
+python -m zipfile -e markforge-weights.zip .
 python tools/verify_weights.py
 ```
 
-| File | Value |
-| --- | --- |
-| Relative path | `weights/shared_distilled.pt` |
-| Bytes | 417,485,676 |
-| Parameters | 94,924,013 |
-| Archive SHA-256 | `5a88033403fb73f33a0f8de92da11aa53f47559c4dd1d7314f86682fe596090a` |
-| Checkpoint SHA-256 | `4b6d5c73d8831fbfdbe0663c8860c2c354394cf64cd7c3cf8e480993a1026e40` |
+The archive includes one self-contained checkpoint and the third-party notices. The checkpoint includes the DINOv3 backbone, shared residual predictor, blind denoiser, reference profiles, spatial heads and both target adaptation stages. Inference runs locally with the same weights for every pair. CIN was excluded during fitting and epoch selection.
 
-The checkpoint contains the DINOv3 feature extractor, a shared residual predictor, regional attention weights and a shared target adapter. All ten methods use the same parameters. No external model download occurs at inference. Use only trusted checkpoints. The loader enforces strict tensor matching and `weights_only=True`.
+| File | Bytes | SHA-256 |
+| :--- | ---: | :--- |
+| `markforge-weights.zip` | 356,987,241 | `013c65ec6bba6b45ee60103d47cd60989824408deb9171ba5c4c891e04f34bc5` |
+| `weights/markforge.pt` | 383,829,444 | `b4e0e21154080da132243b1690a24bf7547ce10926a36376dc040cdb7b0dc09e` |
 
-[Quick start](../README.md#quick-start) · [中文说明](../README.zh-CN.md)
+Use the default path above or pass `--weights` to `infer.py`. Load only trusted checkpoints. The loader uses `weights_only=True` and strict parameter matching.
+
+[Quick start](../README.md#quick-start) · [Evaluation](../docs/evaluation.md) · [Third-party notices](../NOTICE.md)

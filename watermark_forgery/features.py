@@ -26,108 +26,44 @@ def channels(x):
     return x.contiguous(memory_format=torch.channels_last)
 
 
+class LuminanceGradients(nn.Module):
+    def forward(self, y):
+        lum = y.float().mean(1, keepdim=True)
+        dx = lum[:, :, :, 1:] - lum[:, :, :, :-1]
+        dy = lum[:, :, 1:, :] - lum[:, :, :-1, :]
+        h = lum - F.avg_pool2d(lum, 3, 1, 1, count_include_pad=False)
+        detail = torch.cat([F.pad(dx, (0, 1)), F.pad(dy, (0, 0, 0, 1)), h, (h.abs() - 0.5) * 2], 1)
+        detail = F.pixel_unshuffle((detail / 2).tanh(), 2)
+        features = torch.cat([detail.new_zeros((len(y), 8, 128, 128)), detail], 1)
+        return channels(F.pixel_unshuffle(features, 2)), lum.new_zeros((len(y), 32))
+
+
 def inputs(y):
-    # All statistics, including block phase and saturation, are measured directly on Y.
+    """Stack RGB, high-pass and chroma features, padding unused channels with zeros."""
+
     y = y.float()
-    hp = y - F.avg_pool2d(y, 3, 1, 1, count_include_pad=False)
-    c = hp - hp.mean(1, keepdim=True)
+    h = y - F.avg_pool2d(y, 3, 1, 1, count_include_pad=False)
+    c = h - h.mean(1, keepdim=True)
     q = F.pixel_unshuffle(
         torch.cat(
             (
                 y / 127.5 - 1,
-                (hp / 10).clamp(-4, 4),
+                (h / 10).clamp(-4, 4),
                 (c / 3).clamp(-4, 4),
-                (hp / 2).tanh(),
+                (h / 2).tanh(),
                 (c / 1.3).tanh(),
             ),
             1,
         ),
         4,
     )
-    r, g, b = y.split(1, 1)
-    u = ((b - (0.299 * r + 0.587 * g + 0.114 * b).round()) * 0.492 + 128).round()
-    uv = F.pixel_unshuffle(u, 2)
-    delta = uv - torch.cat((uv[:, :1], uv[:, 2:3], uv[:, 1:2], uv[:, 3:]), 1)
-    ll = uv.sum(1, keepdim=True) * 0.5
-    blk = F.pixel_unshuffle(ll, 4)
-    centered = (blk - blk.mean(1, keepdim=True)).clamp(-25, 25) / 8
-    high = (blk - blk.amax(1, keepdim=True)).clamp(-30, 0) / 10
-    phase = ((blk - 8) % 18 - 9) / 6
-    color = F.pixel_unshuffle(
-        torch.cat(
-            (
-                F.pixel_shuffle(centered, 4),
-                F.pixel_shuffle(high, 4),
-                F.pixel_shuffle(phase, 4),
-                delta.clamp(-12, 12) / 3,
-            ),
-            1,
-        ),
-        2,
-    )
-    # Boundary statistics characterize pixel saturation.
+    q = torch.cat([q, q.new_zeros((len(y), 28, 64, 64))], 1)
     clip = torch.cat(
         [(y < t).float().mean((2, 3)) for t in (1, 2, 4, 8)]
         + [(y > 255 - t).float().mean((2, 3)) for t in (1, 2, 4, 8)],
         1,
     )
-    return channels(torch.cat((q, color), 1)), torch.log1p(1000 * clip)
-
-
-# A fixed bank of linear filters runs on each source image.
-class PatternLayer(nn.Module):
-    def __init__(self):
-        super().__init__()
-        self.sizes = (128, 64, 30, 100, 100, 48, 32, 64)
-        self.register_buffer("color", torch.zeros(len(self.sizes), 3))
-        for key in ["analysis", "synthesis"]:
-            self.register_buffer(key, torch.zeros(sum(self.sizes), 128 * 128, dtype=torch.float16))
-        self.register_buffer("offset", torch.zeros(len(self.sizes), 128 * 128, dtype=torch.float16))
-
-    def forward(self, y):
-        with torch.autocast("cuda", enabled=False):
-            y = y.float()
-            a = F.avg_pool2d(y, 2, 2)
-            z = (self.color @ a.flatten(2)).reshape(len(y), 8, 128, 128)
-            h = z - F.avg_pool2d(z, 3, 1, 1, count_include_pad=False)
-            v = (h / 5).tanh() * 5
-
-            def hp(t):
-                return t - F.avg_pool2d(t, 3, 1, 1, count_include_pad=False)
-
-            v = hp(v)
-            dt = torch.float16 if y.is_cuda else torch.float32
-            v = v.flatten(2).to(dt)
-            patterns = []
-            stats = []
-            for i, (analysis, synthesis) in enumerate(
-                zip(self.analysis.split(self.sizes), self.synthesis.split(self.sizes))
-            ):
-                u = (v[:, i] @ analysis.to(dt).T).float()
-                std = u.square().mean(1, keepdim=True).clamp_min(1e-7).sqrt()
-                h = u / std
-                stats.extend(
-                    [
-                        std.log(),
-                        h.abs().mean(1, keepdim=True),
-                        h.abs().amax(1, keepdim=True),
-                        u.mean(1, keepdim=True),
-                    ]
-                )
-                amp = 2.4 if i < 5 else 0.8
-                maps = (amp * u).tanh().to(dt) @ synthesis.to(dt)
-                patterns.append(maps.float() + self.offset[i].float())
-            maps = torch.stack(patterns, 1).reshape(len(y), 8, 128, 128)
-            lum = y.mean(1, keepdim=True)
-            dx = lum[:, :, :, 1:] - lum[:, :, :, :-1]
-            dy = lum[:, :, 1:, :] - lum[:, :, :-1, :]
-            h = hp(lum)
-            detail = torch.cat(
-                [F.pad(dx, (0, 1)), F.pad(dy, (0, 0, 0, 1)), h, (h.abs() - 0.5) * 2], 1
-            )
-            detail = F.pixel_unshuffle((detail / 2).tanh(), 2)
-            features = torch.cat([(maps / 3).asinh(), detail], 1)
-            return channels(F.pixel_unshuffle(features, 2)), torch.cat(stats, 1)
+    return channels(q), torch.log1p(1000 * clip)
 
 
 class LocalEvidence(nn.Module):
@@ -357,7 +293,7 @@ class Features(nn.Module):
         nn.init.zeros_(self.rescale[-1].bias)
         self.exchange = LayerExchange()
         self.light = Luminance()
-        self.pattern = PatternLayer()
+        self.pattern = LuminanceGradients()
         self.texture = LocalEvidence()
         self.precision = PrecisionFeatures()
         self.front = nn.Sequential(Block(64), nn.Conv2d(64, 48, 3, padding=1), nn.PixelShuffle(4))

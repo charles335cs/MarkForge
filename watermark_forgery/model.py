@@ -6,9 +6,11 @@ from typing import NamedTuple
 import torch
 from torch import nn
 
-from .adapters import ImageCues, SharedAdapter, regulate
+from .adapters import ResidualAdapter, TargetContext, match_budget
 from .features import Features
+from .fusion import BlindDenoiser, Profiles, fuse, residual_statistics
 from .source import SharedSource, describe, make_rgb
+from .spatial import BlockHead, RegionHead
 
 # These labels describe the evaluation set only.
 METHODS = (
@@ -24,7 +26,7 @@ METHODS = (
     "VINE",
 )
 BITS = (256, 128, 100, 64, 32, 30, 64, 56, 32, 100)
-DEFAULT_WEIGHTS = Path("weights/shared_distilled.pt")
+DEFAULT_WEIGHTS = Path("weights/markforge.pt")
 
 
 class Prediction(NamedTuple):
@@ -54,19 +56,28 @@ class SingleTransfer(nn.Module):
             raise FileNotFoundError(f"Missing {path}. See weights/README.md for installation.")
         device = resolve_device(device)
         state = torch.load(path, weights_only=True, map_location="cpu", mmap=True)
-        if (
-            set(state) != {"format", "stem", "source", "cues", "adapter", "gain"}
-            or state["format"] != "mf-shared-1"
-        ):
-            raise ValueError("Expected the MarkForge shared_distilled.pt checkpoint.")
         self.stem = Features()
         self.source = SharedSource()
-        self.cues = ImageCues()
-        self.adapter = SharedAdapter()
-        for name in ("stem", "source", "cues", "adapter"):
-            getattr(self, name).load_state_dict(state[name], strict=True)
-        self.gain = float(state["gain"])
-        self.to(device=device, memory_format=torch.channels_last)
+        self.denoiser = BlindDenoiser()
+        self.profiles = Profiles()
+        self.block = BlockHead()
+        self.region = RegionHead()
+        self.adapter = ResidualAdapter()
+        self.context = TargetContext()
+        if not isinstance(state, dict) or set(state) != set(dict(self.named_children())):
+            raise ValueError("Expected the MarkForge inference checkpoint. See weights/README.md.")
+        for name, module in self.named_children():
+            module.load_state_dict(state[name], strict=True)
+        self.to(device=device)
+        for module in (
+            self.stem,
+            self.source,
+            self.denoiser,
+            self.region.attention,
+            self.region.local,
+            self.region.synth,
+        ):
+            module.to(memory_format=torch.channels_last)
         self.requires_grad_(False).eval()
 
     @property
@@ -86,12 +97,18 @@ class SingleTransfer(nn.Module):
         ):
             raise ValueError("Expected uint8 RGB batches with identical [B,3,256,256] shapes")
         y, x = source.to(self.device), target.to(self.device)
-        ctx, r, local = self.stem(y)
-        desc = describe(ctx, r, local)
-        residual = self.source(y, desc, r, local)
-        p = residual.half().float()
-        extra = self.cues(y, x, p).half()
-        delta = regulate(self.adapter(y, x, p, desc, extra), self.gain)
-        if not torch.isfinite(delta).all() or not torch.isfinite(residual).all():
+        generic, image_stats = self.denoiser.estimate(y)
+        ctx, raw, local = self.stem(y)
+        descriptor = describe(ctx, raw, local)
+        predicted = self.source(y, descriptor, raw, local).half().float()
+        stats = torch.cat((residual_statistics(predicted, generic), descriptor), dim=1)
+        weights, confidence, energy = self.profiles(image_stats, stats)
+        baseline = fuse(
+            y, x, predicted, generic, weights, confidence, energy, self.block, self.region
+        )
+        anchor = self.adapter(y, x, baseline)
+        refined = self.context(x, anchor)
+        delta = match_budget(x, refined, baseline)
+        if not torch.isfinite(delta).all() or not torch.isfinite(predicted).all():
             raise FloatingPointError("Invalid prediction")
-        return Prediction(make_rgb(x, delta).byte(), residual, delta)
+        return Prediction(make_rgb(x, delta).byte(), predicted, delta)

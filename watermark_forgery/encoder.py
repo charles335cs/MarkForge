@@ -55,7 +55,9 @@ class DinoStages(nn.Module):
 
     def forward(self, y, q, aux):
         v = self.vit
-        with torch.autocast("cuda", dtype=torch.bfloat16, enabled=y.is_cuda):
+        with torch.autocast(
+            "cuda", dtype=torch.bfloat16, enabled=y.is_cuda and torch.cuda.is_bf16_supported()
+        ):
             rgb = (y.float() / 255 - self.mu) / self.sd
             x, (H, W) = v.prepare_tokens_with_masks(rgb)
             a = self.embed(torch.cat([q, aux], dim=1)).flatten(2).transpose(1, 2)

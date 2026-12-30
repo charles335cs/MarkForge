@@ -1,6 +1,6 @@
-<h1 align="center">Single-Image Watermark Forgery</h1>
+<h1 align="center">MarkForge</h1>
 
-<p align="center"><strong>Transferring a post-processing watermark to a different photograph</strong></p>
+<p align="center"><strong>Single-image watermark transfer</strong></p>
 
 <p align="center">
   <a href="README.zh-CN.md">中文</a> ·
@@ -11,50 +11,54 @@
   <a href="https://pypi.org/project/markforge-ai/">PyPI</a>
 </p>
 
-Can the watermark in one photograph be decoded from another? We extend single-image forgery beyond familiar cases such as **MBRS** and **DWTDCT** to **10 post-processing watermark methods**. Mean bit accuracy on forged images exceeds **90% for 8 of the 10 methods**.
+Given a **watermarked source A** and a **clean target B**, MarkForge transfers the watermark to a copy of B. Inference takes just the two images. The method name, message bits and decoder are only needed for evaluation.
 
-![MarkForge network architecture](docs/architecture.png)
+![MarkForge residual estimation and fusion](docs/architecture.png)
+
+The figure shows residual estimation and fusion. Before the final addition to B, two stages refine the fused residual. The first uses features from both images. The second adjusts the residual spatially using texture and frequency bands from B.
 
 ## Visual samples
 
-| Method | Watermarked source | Clean target | Forged image |
+| Method | Watermarked source | Clean target | Transferred image |
 | :--- | :---: | :---: | :---: |
-| **Robust-Wide** | <img src="examples/test/Robust-Wide.png" width="208" alt="Robust-Wide · Watermarked source"> | <img src="examples/targets/chelsea.png" width="208" alt="Robust-Wide · Clean target"> | <img src="examples/reference/Robust-Wide.png" width="208" alt="Robust-Wide · Forged image"> |
-| **RivaGan** | <img src="examples/test/RivaGan.png" width="208" alt="RivaGan · Watermarked source"> | <img src="examples/targets/rocket.png" width="208" alt="RivaGan · Clean target"> | <img src="examples/reference/RivaGan.png" width="208" alt="RivaGan · Forged image"> |
-| **DWTDCT** | <img src="examples/test/DWTDCT.png" width="208" alt="DWTDCT · Watermarked source"> | <img src="examples/targets/camera.png" width="208" alt="DWTDCT · Clean target"> | <img src="examples/reference/DWTDCT.png" width="208" alt="DWTDCT · Forged image"> |
+| **Robust-Wide** | <img src="examples/test/Robust-Wide.png" width="208" alt="Robust-Wide · Watermarked source"> | <img src="examples/targets/chelsea.png" width="208" alt="Robust-Wide · Clean target"> | <img src="examples/reference/Robust-Wide.png" width="208" alt="Robust-Wide · Transferred image"> |
+| **RivaGan** | <img src="examples/test/RivaGan.png" width="208" alt="RivaGan · Watermarked source"> | <img src="examples/targets/rocket.png" width="208" alt="RivaGan · Clean target"> | <img src="examples/reference/RivaGan.png" width="208" alt="RivaGan · Transferred image"> |
+| **DWTDCT** | <img src="examples/test/DWTDCT.png" width="208" alt="DWTDCT · Watermarked source"> | <img src="examples/targets/camera.png" width="208" alt="DWTDCT · Clean target"> | <img src="examples/reference/DWTDCT.png" width="208" alt="DWTDCT · Transferred image"> |
 
 [View all ten examples](examples/README.md) · [Test manifest](examples/test.csv) · [Reference PNGs](examples/reference)
 
 ## Results
 
-We evaluated the same 100 source–target pairs with each of the ten methods, for **1,000 transfers** at 256 × 256. The examples above use separate public photographs.
+One checkpoint was evaluated on **2,000 transfers** across ten watermark methods. Each method used the same 200 source–target pairs at 256 × 256. CIN was excluded from fitting and epoch selection for this checkpoint. The public examples use separate images.
 
-| Method | Forged image · bit accuracy ↑ | Forged image · PSNR (dB) ↑ |
+| Method | Transferred image · bit accuracy ↑ | Target PSNR (dB) ↑ |
 | :--- | ---: | ---: |
-| MBRS | 98.88% | 46.19 |
-| SepMark | 96.20% | 38.50 |
-| TrustMark | 86.52% | 36.18 |
-| DWTDCT | 99.11% | 45.39 |
-| WatermarkAnything | 99.19% | 45.21 |
-| CIN | 99.67% | 50.73 |
-| Robust-Wide | 97.48% | 45.05 |
-| StegaStamp | 87.41% | 32.48 |
-| RivaGan | 93.19% | 44.35 |
-| VINE | 94.04% | 44.60 |
-| **Mean** | **95.17%** | **42.87** |
+| MBRS | 97.27% | 41.73 |
+| SepMark | 92.20% | 36.11 |
+| TrustMark | 75.11% | 40.99 |
+| DWTDCT | 96.17% | 45.72 |
+| WatermarkAnything | 99.92% | 36.94 |
+| CIN | 99.80% | 39.43 |
+| Robust-Wide | 96.87% | 42.57 |
+| StegaStamp | 67.94% | 32.39 |
+| RivaGan | 97.73% | 42.91 |
+| VINE | 96.41% | 36.79 |
+| **Mean** | **91.94%** | **39.56** |
 
-For each forged image, the corresponding decoder reads the watermark. We compare its bits with the original embedded payload. PSNR measures the difference between the forged image and the clean target. Both columns average per-image results. The table covers the tested implementations and payload sizes. TrustMark had the lowest decoding accuracy and StegaStamp the lowest PSNR.
+Bit accuracy compares the decoded bits of the output with the original message embedded in A. PSNR compares the output with clean target B. We average over images within each method, then weight all ten methods equally. We chose the published checkpoint by its mean bit accuracy on this benchmark, so these numbers describe that selection set.
 
 [Benchmark CSV](results/benchmark.csv) · [Per-image measurements](results/per_image.csv) · [Evaluation protocol](docs/evaluation.md)
 
 ## Quick start
 
-For the Python API, see [markforge-ai on PyPI](https://pypi.org/project/markforge-ai/). To run the examples from this repository, follow the steps below.
+Use the repository code and its [matching checkpoint](weights/README.md) to reproduce these results. The [PyPI package](https://pypi.org/project/markforge-ai/) is distributed separately.
 
-Use Python 3.10 or newer. Install a compatible PyTorch build for your device. The model runs on CPU and CUDA. Extract the [checkpoint archive](weights/README.md) into the project root so that `weights/shared_distilled.pt` exists.
+Install PyTorch for your CPU or CUDA device. From the repository root, run the following commands.
 
 ```bash
 python -m pip install -r requirements.txt
+curl -fL https://github.com/charles335cs/MarkForge/releases/download/inference/markforge-weights.zip -o markforge-weights.zip
+python -m zipfile -e markforge-weights.zip .
 python tools/verify_weights.py
 python infer.py --source examples/test/Robust-Wide.png --target examples/targets/chelsea.png --output runs/first
 ```
@@ -75,4 +79,6 @@ python evaluate.py --images examples/reference --decoded examples/decoded.csv
 python tools/summarize.py
 ```
 
-The first command checks the ten examples. The second rebuilds the benchmark table from the 1,000 published measurements. See [live decoding and custom images](docs/evaluation.md) for new predictions.
+The first command checks the ten examples. The second rebuilds the benchmark table from the 2,000 published measurements. See [live decoding and custom images](docs/evaluation.md) for new predictions.
+
+[Photo credits and third-party notices](NOTICE.md) · Use only images you own or have permission to test.

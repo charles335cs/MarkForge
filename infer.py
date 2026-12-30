@@ -32,7 +32,7 @@ def arguments():
         "--output", type=Path, required=True, help="New directory for PNGs and predictions.json"
     )
     p.add_argument("--device", default="auto", help="auto, cpu, cuda, or cuda:N")
-    p.add_argument("--batch-size", type=int, help="Defaults to 10 on CUDA or 2 on CPU")
+    p.add_argument("--batch-size", type=int, help="Defaults to 2 on CPU and CUDA")
     p.add_argument(
         "--native", action="store_true", help="Resample only the delta for native-size output"
     )
@@ -56,7 +56,7 @@ def main():
                 raise FileNotFoundError(path)
     device = resolve_device(args.device)
     torch.set_num_threads(min(torch.get_num_threads(), 4))
-    batch = args.batch_size or (10 if device.type == "cuda" else 2)
+    batch = args.batch_size or 2
     model = SingleTransfer(args.weights, device)
     dest = args.output
     dest.mkdir(parents=True, exist_ok=False)
